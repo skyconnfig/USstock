@@ -1,0 +1,32 @@
+# FastAPI
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+
+# Database
+sqlalchemy>=2.0.25
+sqlmodel>=0.0.14
+pymysql>=1.1.0
+cryptography>=41.0.7
+
+# Redis (使用最新版本以支持Python 3.13)
+redis>=5.0.1
+
+# Data Source
+yfinance>=0.2.33
+curl_cffi>=0.5.10
+
+# Auth (使用最新版本以支持Python 3.13)
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0.0
+
+# Utils
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+apscheduler>=3.10.4
+packaging>=23.0
+
+# 数据处理（使用预编译版本，避免Windows编译问题）
+pandas>=2.0.0
+openpyxl>=3.1.0
