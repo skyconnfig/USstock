@@ -17,6 +17,16 @@
           </a-input-search>
           
           <a-button @click="handleReset">重置</a-button>
+          
+          <a-divider type="vertical" />
+          
+          <a-button 
+            type="primary" 
+            :loading="fetchLoading"
+            @click="showFetchModal"
+          >
+            <DownloadOutlined /> 手动获取数据
+          </a-button>
         </a-space>
       </div>
       
@@ -66,6 +76,40 @@
         </template>
       </a-table>
     </a-card>
+    
+    <!-- 数据抓取弹窗 -->
+    <a-modal
+      v-model:open="fetchModalVisible"
+      title="手动获取数据"
+      :confirm-loading="fetchLoading"
+      @ok="handleFetchData"
+      @cancel="fetchModalVisible = false"
+    >
+      <a-form :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
+        <a-form-item label="数据类型">
+          <a-radio-group v-model:value="fetchType">
+            <a-radio value="daily">每日更新（1年数据）</a-radio>
+            <a-radio value="10year">10年历史数据</a-radio>
+          </a-radio-group>
+        </a-form-item>
+        
+        <a-alert
+          v-if="fetchType === 'daily'"
+          message="提示"
+          description="将抓取所有股票的最近1年数据，用于每日增量更新。"
+          type="info"
+          show-icon
+        />
+        
+        <a-alert
+          v-else
+          message="提示"
+          description="将抓取所有股票的10年历史数据，耗时较长，建议在空闲时间执行。"
+          type="warning"
+          show-icon
+        />
+      </a-form>
+    </a-modal>
   </div>
 </template>
 
@@ -73,8 +117,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { SearchOutlined } from '@ant-design/icons-vue'
-import { getStockList, type Stock, type PageResult } from '@/api/stock'
+import { SearchOutlined, DownloadOutlined } from '@ant-design/icons-vue'
+import { getStockList, fetchStockData, fetch10YearData, type Stock, type PageResult } from '@/api/stock'
 import { useStockStore } from '@/stores/stock'
 
 const router = useRouter()
@@ -86,6 +130,11 @@ const stockList = ref<Stock[]>([])
 const currentPage = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
+
+// 数据抓取相关
+const fetchModalVisible = ref(false)
+const fetchLoading = ref(false)
+const fetchType = ref<'daily' | '10year'>('daily')
 
 const columns = [
   {
@@ -215,6 +264,36 @@ const handleRemoveFavorite = (ticker: string) => {
 // 检查是否已自选
 const isFavorite = (ticker: string) => {
   return stockStore.isFavorite(ticker)
+}
+
+// 显示抓取弹窗
+const showFetchModal = () => {
+  fetchModalVisible.value = true
+  fetchType.value = 'daily'
+}
+
+// 执行数据抓取
+const handleFetchData = async () => {
+  fetchLoading.value = true
+  
+  try {
+    if (fetchType.value === '10year') {
+      // 10年历史数据抓取
+      const result = await fetch10YearData()
+      message.success(result.message || '10年数据抓取任务已启动')
+    } else {
+      // 每日更新（1年数据）
+      const result = await fetchStockData(undefined, '1y')
+      message.success('数据抓取完成')
+      // 刷新列表
+      await loadStockList()
+    }
+    fetchModalVisible.value = false
+  } catch (error: any) {
+    message.error(error.response?.data?.detail || '数据抓取失败')
+  } finally {
+    fetchLoading.value = false
+  }
 }
 
 onMounted(() => {

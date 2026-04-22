@@ -85,3 +85,10 @@ export function fetchStockData(tickers?: string[], period: string = '10y') {
     params: { tickers, period }
   })
 }
+
+/**
+ * 手动触发10年历史数据抓取
+ */
+export function fetch10YearData() {
+  return request.post('/stocks/fetch-10year')
+}
